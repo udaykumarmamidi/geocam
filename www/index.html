@@ -285,7 +285,7 @@ input.t{font-size:calc(14px*var(--f,1));padding:calc(10px*var(--s,1)) 12px}
 <div class="sheet gl" id="galp"><h3>Gallery (<span id="n">0</span>)</h3><div class="g" id="g"></div><button id="galx" class="gl pill">Done</button></div>
 <div class="sheet gl" id="gnp"><h3>Satellites and accuracy</h3><div id="gnb"></div>
 <button id="gnr" class="gl pill">Restart GPS</button><button id="gnx" class="gl pill">Done</button></div>
-<div class="sheet gl" id="updp" hidden style="z-index:90">
+<div class="sheet gl" id="updp" style="z-index:90">
 <h3>App Update Available 🚀</h3>
 <div class="scard" style="padding:14px">
 <div class="row2" style="margin-bottom:8px"><span style="font-size:15px;font-weight:700;color:#38bdf8" id="updtag">v1.0.0</span><span style="font-size:11px;color:#9ca3af" id="upddate"></span></div>
@@ -1517,8 +1517,8 @@ window.addEventListener("deviceorientation",e=>{if(!useWebCompass())return;if(ty
 clockT=setInterval(updOv,1000);updOv();
 render();
 $("gps").onclick=()=>{renderGnss();sheet("gnp",true)};$("gnr").onclick=()=>startGPS();$("gnx").onclick=()=>sheet("gnp",false);startGPS();startCam();
-function sheet(id,on){$(id).classList.toggle("on",on);$("scrim").hidden=!document.querySelector(".sheet.on")}
-function closeSheets(){document.querySelectorAll(".sheet.on").forEach(e=>e.classList.remove("on"));$("scrim").hidden=true}
+function sheet(id,on){const el=$(id);if(!el)return;if(on)el.removeAttribute("hidden");else el.setAttribute("hidden","");el.classList.toggle("on",on);$("scrim").hidden=!document.querySelector(".sheet.on")}
+function closeSheets(){document.querySelectorAll(".sheet.on").forEach(e=>{e.classList.remove("on");e.setAttribute("hidden","");});$("scrim").hidden=true}
 $("scrim").onclick=closeSheets;
 $("cfg").onclick=()=>{diag();updErr();updDateSeg();sheet("cfgp",true)};$("cfgx").onclick=()=>sheet("cfgp",false);
 $("galb").onclick=()=>sheet("galp",true);$("galx").onclick=()=>sheet("galp",false);
