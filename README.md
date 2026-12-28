@@ -12,13 +12,14 @@ Useful for site surveys, inspections, field work, solar and electrical installat
 
 ## Features
 
-- **Location stamp on every photo:** place name, full address, latitude and longitude, date, time and timezone, an optional note, and a map thumbnail
-- **Live preview card:** the address, coordinates, accuracy and satellite count are shown on the camera screen while you frame the photo
+- **Location stamp on every photo & video:** place name, full address, latitude and longitude, date, time and timezone, an optional note, and a map thumbnail (live-updated on recorded videos)
+- **Video recording:** full feature parity with photos — live GPS stamp overlay (CameraX `OverlayEffect` on Android, canvas compositor on web), pause/resume, optional audio recording, torch, zoom, focus, exposure, grid, timer, and quality (720p Standard / 1080p High)
+- **Live preview card:** the address, coordinates, accuracy and satellite count are shown on the camera screen while you frame the photo or video
 - **Satellite information:** satellites in use, per-system counts, signal strength and dual-frequency (L5) status
 - **GPS first, with mobile network location as a backup**
 - **Real lens zoom:** 0.5x, 1x, 2x, 5x and more on phones that expose their lenses, plus pinch to zoom (built on CameraX)
-- **Camera controls:** flash (off, auto, on, torch), tap to focus, exposure slider, grid lines, timer (3 s / 10 s) and photo quality
-- **Saves to your Gallery** in `Pictures/GeoCam`, with share and open-in-maps buttons
+- **Camera controls:** flash (off, auto, on, torch), tap to focus, exposure slider, grid lines, timer (3 s / 10 s) and photo/video quality
+- **Saves to your Gallery** in `Pictures/GeoCam` (photos) and `Movies/GeoCam` (videos), with playback, share and open-in-maps buttons
 - **Photos taken sideways are saved in landscape**; icons rotate with the phone
 - **Battery friendly:** GPS and camera stop when the app is in the background
 - Optional Google Maps API key for Google address and map data (OpenStreetMap is used by default)

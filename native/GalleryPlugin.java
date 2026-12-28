@@ -23,6 +23,8 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 
@@ -124,13 +126,22 @@ public class GalleryPlugin extends Plugin {
     @PluginMethod
     public void openUrl(final PluginCall call) {
         final String url = call.getString("url");
+        final String mime = call.getString("mime", "");
         if (url == null) {
             call.reject("No url");
             return;
         }
         getActivity().runOnUiThread(() -> {
             try {
-                getActivity().startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                Intent intent = new Intent(Intent.ACTION_VIEW);
+                Uri uri = Uri.parse(url);
+                if (mime != null && !mime.isEmpty()) {
+                    intent.setDataAndType(uri, mime);
+                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                } else {
+                    intent.setData(uri);
+                }
+                getActivity().startActivity(intent);
                 call.resolve();
             } catch (Throwable e) {
                 call.reject("Open failed: " + e);
@@ -153,6 +164,7 @@ public class GalleryPlugin extends Plugin {
             o.put("cameraPermission", c.checkSelfPermission(Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED);
             o.put("finePermission", c.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED);
             o.put("coarsePermission", c.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED);
+            o.put("audioPermission", c.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED);
             LocationManager lm = (LocationManager) c.getSystemService(Context.LOCATION_SERVICE);
             o.put("gpsEnabled", lm != null && lm.isProviderEnabled(LocationManager.GPS_PROVIDER));
             o.put("networkEnabled", lm != null && lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER));
@@ -251,6 +263,98 @@ public class GalleryPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void saveVideo(final PluginCall call) {
+        final String path = call.getString("path");
+        final String name = call.getString("name", "GeoCam_" + System.currentTimeMillis() + ".mp4");
+        final String mime = call.getString("mime", "video/mp4");
+        if (path == null || path.isEmpty()) {
+            call.reject("No video path");
+            return;
+        }
+        File file = new File(path.startsWith("file://") ? path.substring(7) : path);
+        if (!file.exists()) {
+            call.reject("Video file not found");
+            return;
+        }
+        String[] folders = {
+            Environment.DIRECTORY_MOVIES + "/GeoCam",
+            Environment.DIRECTORY_DCIM + "/GeoCam"
+        };
+        StringBuilder err = new StringBuilder();
+        for (String folder : folders) {
+            try {
+                Uri uri = writeVideo(file, name, mime, folder);
+                JSObject ret = new JSObject();
+                ret.put("uri", uri.toString());
+                ret.put("folder", folder);
+                call.resolve(ret);
+                return;
+            } catch (Throwable e) {
+                err.append(folder).append(": ").append(e).append(" | ");
+            }
+        }
+        call.reject(err.toString());
+    }
+
+    @PluginMethod
+    public void shareVideo(final PluginCall call) {
+        final String path = call.getString("path", "");
+        final String name = call.getString("name", "GeoCam_" + System.currentTimeMillis() + ".mp4");
+        final String mime = call.getString("mime", "video/mp4");
+        final String text = call.getString("text", "");
+        final String old = call.getString("uri", "");
+        try {
+            Uri uri = null;
+            ContentResolver cr = getContext().getContentResolver();
+            if (old != null && !old.isEmpty()) {
+                try {
+                    uri = Uri.parse(old);
+                    InputStream is = cr.openInputStream(uri);
+                    if (is == null) {
+                        uri = null;
+                    } else {
+                        is.close();
+                    }
+                } catch (Throwable e) {
+                    uri = null;
+                }
+            }
+            if (uri == null) {
+                if (path == null || path.isEmpty()) {
+                    call.reject("No video data");
+                    return;
+                }
+                File f = new File(path.startsWith("file://") ? path.substring(7) : path);
+                if (!f.exists()) {
+                    call.reject("Video file not found");
+                    return;
+                }
+                uri = writeVideo(f, name, mime, Environment.DIRECTORY_MOVIES + "/GeoCam");
+            }
+            final Uri shareUri = uri;
+            getActivity().runOnUiThread(() -> {
+                try {
+                    Intent send = new Intent(Intent.ACTION_SEND);
+                    send.setType(mime);
+                    send.putExtra(Intent.EXTRA_STREAM, shareUri);
+                    if (text != null && !text.isEmpty()) {
+                        send.putExtra(Intent.EXTRA_TEXT, text);
+                    }
+                    send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    getActivity().startActivity(Intent.createChooser(send, "Share video"));
+                    JSObject ret = new JSObject();
+                    ret.put("uri", shareUri.toString());
+                    call.resolve(ret);
+                } catch (Throwable e) {
+                    call.reject("Share failed: " + e);
+                }
+            });
+        } catch (Throwable e) {
+            call.reject("Share failed: " + e);
+        }
+    }
+
+    @PluginMethod
     public void delete(final PluginCall call) {
         String uri = call.getString("uri", "");
         try {
@@ -283,6 +387,38 @@ public class GalleryPlugin extends Plugin {
             }
             ContentValues done = new ContentValues();
             done.put(MediaStore.Images.Media.IS_PENDING, 0);
+            cr.update(uri, done, null, null);
+            return uri;
+        } catch (Exception e) {
+            cr.delete(uri, null, null);
+            throw e;
+        }
+    }
+
+    private Uri writeVideo(File src, String name, String mime, String folder) throws Exception {
+        ContentResolver cr = getContext().getContentResolver();
+        ContentValues v = new ContentValues();
+        v.put(MediaStore.Video.Media.DISPLAY_NAME, name);
+        v.put(MediaStore.Video.Media.MIME_TYPE, mime);
+        v.put(MediaStore.Video.Media.RELATIVE_PATH, folder);
+        v.put(MediaStore.Video.Media.IS_PENDING, 1);
+        Uri uri = cr.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, v);
+        if (uri == null) {
+            throw new Exception("insert returned null");
+        }
+        try {
+            try (InputStream is = new FileInputStream(src); OutputStream os = cr.openOutputStream(uri)) {
+                if (os == null) {
+                    throw new Exception("no output stream");
+                }
+                byte[] buf = new byte[65536];
+                int len;
+                while ((len = is.read(buf)) != -1) {
+                    os.write(buf, 0, len);
+                }
+            }
+            ContentValues done = new ContentValues();
+            done.put(MediaStore.Video.Media.IS_PENDING, 0);
             cr.update(uri, done, null, null);
             return uri;
         } catch (Exception e) {

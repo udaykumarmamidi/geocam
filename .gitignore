@@ -1,0 +1,13 @@
+# Dependencies & build output
+node_modules/
+android/
+.idea/
+*.apk
+*.aab
+
+# Local secrets & OS files
+Github-config.txt
+.env
+.env.*
+.DS_Store
+Thumbs.db
