@@ -278,7 +278,7 @@ input.t{font-size:calc(14px*var(--f,1));padding:calc(10px*var(--s,1)) 12px}
 <div class="row2"><span id="errc">Errors stored: 0</span><span style="display:flex;gap:8px"><button id="errcp" class="gl seg">Copy errors</button><button id="errcl" class="gl seg">Clear</button></span></div>
 <button id="runt" class="gl pill">Run all tests</button>
 <pre id="rep" class="rep" hidden></pre>
-<div id="repu" hidden><div class="row2" style="gap:8px"><button id="repup" class="gl seg" style="flex:1">Upload report</button><button id="repsh" class="gl seg" style="flex:1">Share</button></div><p class="hint" style="margin:6px 0 10px">Upload sends only: phone model, Android version, app version, screen size and the test results above. No location, address, name, photos or keys.</p></div>
+<div id="repu" hidden><div class="row2" style="gap:8px"><button id="repup" class="gl seg" style="flex:1">Upload report</button><button id="repsv" class="gl seg" style="flex:1">Save report</button><button id="repsh" class="gl seg" style="flex:1">Share</button></div><p class="hint" style="margin:6px 0 10px">Upload sends only: phone model, Android version, app version, screen size and the test results above. No location, address, name, photos or keys.</p></div>
 <p class="hint" id="diag" style="margin:10px 0 0"></p>
 </div>
 <button id="cfgx" class="gl pill">Done</button></div>
@@ -1190,9 +1190,26 @@ async function uploadReport(){
   const r=await fetch(REPORT_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({report:lastReport,meta:lastMeta}),signal:ctl.signal});
   clearTimeout(tm);const j=await r.json().catch(()=>({}));
   if(!r.ok||!j.ok)throw new Error(j.error||("server answered "+r.status));
-  msg("Report uploaded. Thank you!",6000);
- }catch(e){msg("Upload failed: "+(e&&e.name==="AbortError"?"timed out":eMsg(e)),8000)}
+  msg("Report uploaded successfully!",6000);
+ }catch(e){
+  const errText=e&&e.name==="AbortError"?"connection timed out":(e&&e.message?e.message:String(e));
+  msg("Upload server error: "+errText+". Tap 'Save report' or 'Share' to export.",9000);
+ }
  uploading=false;b.disabled=false;b.textContent="Upload report";
+}
+
+async function saveReport(){
+ if(!lastReport){msg("Run the tests first");return}
+ try{
+  if(isApp()&&Gal&&Gal.saveText){
+   await Gal.saveText({text:lastReport,name:"GeoCam_TEST_REPORT_"+Date.now()+".txt"});
+   msg("Report saved to Downloads/GeoCam folder",6000);
+  }else{
+   copyText(lastReport);
+  }
+ }catch(e){
+  msg("Save report failed: "+(e&&e.message||e),8000);
+ }
 }
 async function runTests(){
  if(running)return;running=true;
@@ -1334,6 +1351,7 @@ async function runTests(){
 }
 $("runt").onclick=runTests;
 $("repup").onclick=uploadReport;
+if($("repsv"))$("repsv").onclick=saveReport;
 $("errcp").onclick=()=>copyText("GeoCam error log\n"+errText());
 $("errcl").onclick=()=>{try{localStorage.removeItem("geocam_err")}catch(e){}updErr();msg("Error log cleared")};
 $("repsh").onclick=async()=>{
@@ -1506,7 +1524,7 @@ $("cfg").onclick=()=>{diag();updErr();updDateSeg();sheet("cfgp",true)};$("cfgx")
 $("galb").onclick=()=>sheet("galp",true);$("galx").onclick=()=>sheet("galp",false);
 
 let pendingApkUrl="",pendingReleaseTag="";
-const GITHUB_RELEASES_API="https://api.github.com/repos/uzairtanveer12/geocam/releases/latest";
+const GITHUB_RELEASES_API="https://api.github.com/repos/udaykumarmamidi/geocam/releases/latest";
 
 function parseVer(v){
  if(!v)return[0,0,0];
