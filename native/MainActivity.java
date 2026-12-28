@@ -1,6 +1,7 @@
 package com.geocam.app;
 
 import android.os.Bundle;
+import android.view.WindowManager;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -10,5 +11,6 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(NativeCamPlugin.class);
         registerPlugin(GnssPlugin.class);
         super.onCreate(savedInstanceState);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 }

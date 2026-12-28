@@ -40,16 +40,17 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .ov-main{min-width:0;overflow:hidden}
 .ov-hdr{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:1px}
 .ov-hdr b{font-size:12px;font-weight:700;color:#fff;margin:0;line-height:1.15}
+.ov-adr{font-size:9.8px;font-weight:500;color:#f0f4f8;margin-bottom:1px;line-height:1.25}
 .ov-cc{display:inline-block;background:rgba(255,255,255,.94);color:#111827;font-size:6.8px;font-weight:800;padding:0.5px 4px;border-radius:3px;letter-spacing:.03em;text-shadow:none;line-height:1.25}
 .ov-flag{display:inline-flex;width:15px;height:10px;border-radius:1.5px;overflow:hidden;flex-direction:column;vertical-align:middle;box-shadow:0 0 0 0.5px rgba(255,255,255,.25)}
 .ov-flag i{flex:1;display:block}
 .ov-meta{color:#dae0e8;font-size:7.6px;margin-top:1px;font-weight:400}
 .ov-note{font-weight:400;color:#f4f6f8;margin-top:0.5px}
-.ov-org{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-top:2px;padding-top:2px;border-top:1px solid rgba(255,255,255,.18)}
-.ov-org img{width:14px;height:14px;object-fit:cover;border-radius:3px;background:rgba(255,255,255,.08)}
-.ov-org .obn{font-size:7.2px;font-weight:700;color:#fff;letter-spacing:.02em}
-.ov-org .osg{background:#10b981;color:#fff;font-size:5.6px;font-weight:800;padding:0.5px 4px;border-radius:3px;text-shadow:none;letter-spacing:.04em}
-.ov-org .oam{font-size:6.2px;color:rgba(255,255,255,.78);font-weight:600}
+.ov-org{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:3px;padding:3px 6px;border-radius:5px;background:linear-gradient(90deg, rgba(14,165,233,0.24) 0%, rgba(59,130,246,0.12) 65%, rgba(0,0,0,0) 100%);border-left:2.5px solid #38bdf8;border-top:1px solid rgba(255,255,255,.14)}
+.ov-org img{width:15px;height:15px;object-fit:cover;border-radius:3px;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+.ov-org .obn{font-size:7.8px;font-weight:800;color:#e0f2fe;letter-spacing:.03em;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.ov-org .osg{background:linear-gradient(135deg, #059669, #10b981);color:#fff;font-size:5.8px;font-weight:800;padding:1px 5px;border-radius:3px;text-shadow:none;letter-spacing:.05em;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.ov-org .oam{font-size:6.5px;color:#7dd3fc;font-weight:700;letter-spacing:.02em}
 .ov-cmp{position:absolute;right:0;bottom:calc(100% + 4px);width:clamp(62px,20vw,82px);margin-right:8px;display:flex;flex-direction:column;align-items:center;pointer-events:none}
 .ov-cmp svg{width:clamp(38px,12vw,50px);height:clamp(38px,12vw,50px);filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))}
 .ov-cmp #ovneedle{transition:none}
@@ -63,6 +64,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .compact .ov-map,.compact .ov-qr{width:clamp(52px,17vw,66px)}
 .compact .ov-cmp{width:clamp(52px,17vw,66px);margin-right:6px}
 .compact .ov-card{font-size:7.6px}
+.compact .ov-adr{font-size:8.8px}
 .compact .ov-hdr b{font-size:10.4px}
 /* settings cards & switches matching ref */
 .scard{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:12px 13px;margin:0 0 12px}
@@ -379,7 +381,18 @@ function updateCompassUI(){
   pill.textContent=txt;pill.hidden=!txt;
  }
 }
-function mapsUrl(p){return p?"https://maps.google.com/?q="+p.lat.toFixed(6)+","+p.lon.toFixed(6):""}
+let lastQrAnchorPos=null;
+function getQrPos(p){
+ if(!p)return null;
+ if(!lastQrAnchorPos||dist(p,lastQrAnchorPos)>15){
+  lastQrAnchorPos={lat:p.lat,lon:p.lon};
+ }
+ return lastQrAnchorPos;
+}
+function mapsUrl(p){
+ const qp=getQrPos(p);
+ return qp?"https://maps.google.com/?q="+qp.lat.toFixed(6)+","+qp.lon.toFixed(6):"";
+}
 function drawQrOnCanvas(c,url,px){
  if(!c||!url||typeof qrcode==="undefined")return false;
  try{
@@ -462,7 +475,7 @@ function lookup(p){
    const state=g("administrative_area_level_1");
    const pin=g("postal_code");
    const statePin=[state,pin].filter(Boolean).join(" ");
-   if(!dirty.ttl)$("ttl").value=[city,state].filter(Boolean).join(", ");
+   if(!dirty.ttl)$("ttl").value=joinUnique([area,city,state]);
    if(!dirty.adr)$("adr").value=joinUnique([house,area,city,statePin]);
    plusCode=encodePlusCode(p.lat,p.lon);
    
@@ -482,7 +495,7 @@ function lookupOSM(p){
    const state=a.state||"";
    const pin=a.postcode||"";
    const statePin=[state,pin].filter(Boolean).join(" ");
-   if(!dirty.ttl)$("ttl").value=[city,state].filter(Boolean).join(", ");
+   if(!dirty.ttl)$("ttl").value=joinUnique([area,city,state]);
    if(!dirty.adr)$("adr").value=joinUnique([house,area,city,statePin]);
    plusCode=encodePlusCode(p.lat,p.lon);
    
@@ -1107,7 +1120,7 @@ $("logoin").onchange=e=>{
 $("logorm").onclick=()=>{orgLogo="";orgLogoImg=null;saveSet();updLogoUI();updOv();syncNativeStamp(true)};
 updLogoUI();updDateSeg();renderFieldToggles();
 function updSet(){$("tmap").textContent=mapLayer==="satellite"?"Satellite":"Street";$("grid").hidden=!grid;$("tgrid").textContent=grid?"On":"Off";$("ttim").textContent=tim?tim+" s":"Off";$("tq").textContent=hq?"High":"Standard";$("taud").textContent=recAudio?"On":"Off";$("tauto").textContent=autoUp?"On":"Off";if($("tautoupd"))$("tautoupd").textContent=autoCheckUpd?"On":"Off"}
-$("tmap").onclick=()=>{mapLayer=mapLayer==="satellite"?"street":"satellite";saveSet();updSet();if(pos){last={lat:pos.lat,lon:pos.lon};lookup(pos)}};
+$("tmap").onclick=()=>{mapLayer=mapLayer==="satellite"?"street":"satellite";mapD=null;saveSet();updSet();if(pos){last={lat:pos.lat,lon:pos.lon};lookup(pos)}drawLiveMap();syncNativeStamp(true)};
 $("tgrid").onclick=()=>{grid=!grid;saveSet();updSet()};
 $("ttim").onclick=()=>{tim=tim===0?3:tim===3?10:0;saveSet();updSet()};
 $("tq").onclick=async()=>{hq=!hq;saveSet();updSet();if(useNative&&camMode==="video"&&!recording){try{await nativeStart()}catch(e){}}};
@@ -1522,6 +1535,13 @@ function closeSheets(){document.querySelectorAll(".sheet.on").forEach(e=>{e.clas
 $("scrim").onclick=closeSheets;
 $("cfg").onclick=()=>{diag();updErr();updDateSeg();sheet("cfgp",true)};$("cfgx").onclick=()=>sheet("cfgp",false);
 $("galb").onclick=()=>sheet("galp",true);$("galx").onclick=()=>sheet("galp",false);
+
+if("wakeLock"in navigator){
+ navigator.wakeLock.request("screen").catch(()=>{});
+ document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible")navigator.wakeLock.request("screen").catch(()=>{});
+ });
+}
 
 let pendingApkUrl="",pendingReleaseTag="";
 const GITHUB_RELEASES_API="https://api.github.com/repos/udaykumarmamidi/geocam/releases/latest";
