@@ -4,7 +4,7 @@
 // Cloudflare (as a secret), never in the app or in the repository.
 //
 // Settings needed in Cloudflare (Worker > Settings > Variables and Secrets):
-//   GH_REPO   (text)    example: uzairtanveer12/geocam
+//   GH_REPO   (text)    example: udaykumarmamidi/geocam
 //   GH_BRANCH (text)    example: main
 //   GH_TOKEN  (secret)  fine-grained GitHub token, this repository only, Contents: Read and write
 // Optional: a KV namespace bound with the variable name  RL  (limits uploads per IP per hour)

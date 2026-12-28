@@ -1,82 +1,104 @@
-<img width="1280" height="640" alt="social-preview" src="https://github.com/user-attachments/assets/0dd76596-a92f-4cae-ac81-468a354def9e" />
+<p align="center">
+  <img src="assets/icon-only.png" width="140" alt="GeoCam App Icon" />
+</p>
 
+# GeoCam – Open-Source GPS Map Camera for Android
 
+**GeoCam is a free, open-source geotag photo and video camera app for Android.** Every photo and recorded video is stamped with a live **satellite/street map thumbnail** (with optional directional FOV cone), a scannable **Google Maps link QR code**, a **floating N/E/S/W compass dial**, your short address, coordinates, date and time, and optional organisation branding. It also displays live satellite data (GPS, GLONASS, Galileo, BeiDou, QZSS, SBAS and NavIC).
 
-# GeoCam – Open-Source GPS Camera for Android
+Useful for site surveys, solar and electrical installations, inspections, field work, construction progress tracking, deliveries and attendance proof.
 
-**GeoCam is a free, open-source geotag camera app for Android.** Every photo is stamped with your live GPS location, full address, coordinates, date and time, and a small map, so you can prove where and when a photo was taken. It also shows how many satellites your phone is using (GPS, GLONASS, Galileo, BeiDou, QZSS, SBAS and NavIC).
-
-Useful for site surveys, inspections, field work, solar and electrical installations, construction progress photos, deliveries and attendance proof.
-
-[**Download the latest APK**](https://github.com/uzairtanveer12/geocam/releases/latest) · Android 14 and newer
+[**Download the latest APK**](https://github.com/udaykumarmamidi/geocam/releases/latest) · [**Source & Issues**](https://github.com/udaykumarmamidi/geocam/issues) · Android 14 and newer
 
 ## Features
 
-- **Location stamp on every photo & video:** place name, full address, latitude and longitude, date, time and timezone, an optional note, and a map thumbnail (live-updated on recorded videos)
-- **Video recording:** full feature parity with photos — live GPS stamp overlay (CameraX `OverlayEffect` on Android, canvas compositor on web), pause/resume, optional audio recording, torch, zoom, focus, exposure, grid, timer, and quality (720p Standard / 1080p High)
-- **Live preview card:** the address, coordinates, accuracy and satellite count are shown on the camera screen while you frame the photo or video
-- **Satellite information:** satellites in use, per-system counts, signal strength and dual-frequency (L5) status
-- **GPS first, with mobile network location as a backup**
-- **Real lens zoom:** 0.5x, 1x, 2x, 5x and more on phones that expose their lenses, plus pinch to zoom (built on CameraX)
-- **Camera controls:** flash (off, auto, on, torch), tap to focus, exposure slider, grid lines, timer (3 s / 10 s) and photo/video quality
-- **Saves to your Gallery** in `Pictures/GeoCam` (photos) and `Movies/GeoCam` (videos), with playback, share and open-in-maps buttons
-- **Photos taken sideways are saved in landscape**; icons rotate with the phone
-- **Battery friendly:** GPS and camera stop when the app is in the background
-- Optional Google Maps API key for Google address and map data (OpenStreetMap is used by default)
+- **Photo & Video recording with full feature parity:**
+  - Live GPS stamp burned into photos, web videos (canvas compositor), and native Android MP4 videos (CameraX `OverlayEffect`)
+  - Pause/resume recording, optional microphone audio toggle (graceful silent fallback), torch, zoom, tap-to-focus, exposure slider, grid lines, timer (`3 s` / `10 s`), and quality (`Standard` 720p / `High` 1080p)
+  - Sideways photos and videos are saved in landscape; UI icons rotate with the phone
+- **Full-width bottom banner stamp:**
+  - **Left:** `1:1` square **satellite map thumbnail** (keyless Esri World Imagery by default, Google Maps `satellite` with your own API key, or Street map layer) with red teardrop pin, optional translucent blue **FOV direction cone**, and source label
+  - **Center:** Bold place title + inline flag/ISO badge, clean **short address** (House/Plot no if available, Area, City, State & Pincode), latitude & longitude, **`Today | Date | Time`** (+ optional GMT offset), **Organisation / project name** row (logo, name, optional `SIGNED` / `GeoCam` badge), **custom text below** organisation name, and optional per-shot note
+  - **Right:** `1:1` square crisp white **QR code** linking directly to `https://maps.google.com/?q=<lat>,<lon>` (offline via `qrcode.js` and ZXing)
+- **Built-in style floating compass dial:**
+  - Circular **N / E / S / W** compass badge floating directly above the QR code with 30° degree ring ticks, active cardinal letter highlight, red/blue needle, and low-accuracy calibration hint dot
+  - Uses gimbal-lock-free **3D horizontal vector projection** (back camera `-Z` ray when upright, `+Y` edge when flat) with adaptive smoothing and accelerometer + magnetometer fallback
+  - Configurable **direction style** (`Dial`, `90° E`, `Full`, `Facing`, `16-pt`), **dial theme** (`Light` / `Dark glass`), **Magnetic north (`°M`)** suffix, and **Map FOV cone**
+- **Rich Settings screen:**
+  - **Stamp date** selector (`Phone` | `DD/MM` | `MM/DD` | `Y-M-D`) with live preview
+  - **Compass & direction** controls
+  - **Stamp fields** toggles (collapsible `More fields` / `Fewer fields`)
+  - **Organisation** branding (name, fixed text on every photo/video, logo picker)
+  - **Location & note**, **Camera** (`Map layer`, grid, timer, quality, audio), and **Debug** auto-tests
+- **Satellite information:** satellites in use, per-system counts, signal strength and dual-frequency (L5) status (GPS first, mobile network backup)
+- **Real lens zoom:** `0.5x`, `1x`, `2x`, `5x` and more on supported devices, plus pinch-to-zoom (CameraX)
+- **Unified Gallery & Viewer:** saves photos to `Pictures/GeoCam` and videos to `Movies/GeoCam` with in-app playback, external player fallback, save, share (with Google Maps link), open-in-maps, and delete
+- **Battery friendly:** GPS, compass sensors and camera stop cleanly when the app goes to the background
 
 ## Install
 
-1. Open the [Releases](https://github.com/uzairtanveer12/geocam/releases) page.
+1. Open the [**Releases**](https://github.com/udaykumarmamidi/geocam/releases) page.
 2. Download the latest `GeoCam-*.apk` file to your phone.
-3. Open it and allow "install unknown apps" if Android asks.
-4. Allow **Camera** and **Location** when the app asks.
+3. Open it and allow **install unknown apps** if Android asks.
+4. Allow **Camera**, **Location**, and (for video sound) **Microphone** permissions when prompted.
 
 ## Privacy
 
-GeoCam has no account, no ads and no analytics. Photos and settings stay on your phone.
+GeoCam has no account, no ads and no analytics. Photos, videos, logos and settings stay on your phone.
 
-To find the address and draw the map, the app sends your current coordinates to a map service:
+To fetch the address and map thumbnail, the app sends your current coordinates to:
 
-- **OpenStreetMap** (Nominatim and map tiles) by default
-- **Google Maps** (Geocoding and Static Maps) only if you enter your own API key in Settings
+- **OpenStreetMap Nominatim** (reverse geocoding) and **Esri World Imagery / OpenStreetMap** (map tiles) by default
+- **Google Maps** (Geocoding and Static Satellite Maps) only if you enter your own API key in Settings
 
 Your Google API key is stored only on your phone.
 
-### Optional test reports
-
-The Settings screen has a **Debug** section. **Run all tests** creates a report with your phone model, Android version, app version, screen size and the test results. Nothing is sent unless you tap **Upload report** (or switch on automatic upload). The report contains no location, address, name, photos or keys. Uploaded reports are saved in the public [`reports/`](reports) folder of this repository and are used to fix problems on different phones.
-
 ## Build it yourself
 
-The project is a web app (`www/index.html`) wrapped with [Capacitor](https://capacitorjs.com/), plus small native Android plugins in `native/` for the camera (CameraX), satellite data (GnssStatus), and saving or sharing photos.
+The project is a web app (`www/index.html` + `www/qrcode.js`) wrapped with [Capacitor](https://capacitorjs.com/), plus native Android plugins in `native/` for the camera (CameraX 1.4.2 + `OverlayEffect`), video QR rendering (ZXing), satellite & compass sensors (`GnssStatus` + `TYPE_ROTATION_VECTOR`), and gallery/sharing.
 
-The APK is built automatically by GitHub Actions:
+### Automatic APK build (GitHub Actions)
 
-1. Fork this repository.
-2. Open the **Actions** tab and run **Build APK**, or publish a release with a tag that starts with `v`.
-3. Download `GeoCam-*.apk` from the run or the release page.
+1. Open the [**Actions**](https://github.com/udaykumarmamidi/geocam/actions) tab and run **Build APK**, or publish a release tag starting with `v`.
+2. Download `GeoCam-*.apk` from the workflow artifact or release page.
 
-To build locally you need Node.js 20, Java 17 and the Android SDK: run `npm install`, `npx cap add android`, copy the files from `native/` into the generated Android project, then build with Gradle. The steps are in `.github/workflows/build-apk.yml`.
+### Local build
+
+Requirements: **Node.js 20+**, **Java 17**, and the **Android SDK** (API 34+). Follow the exact steps in [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml):
+
+```bash
+npm install
+npx cap add android
+# Copy native/*.java into android/app/src/main/java/com/geocam/app/
+# Add CameraX 1.4.2, ZXing 3.5.3, RECORD_AUDIO/CAMERA/LOCATION permissions & icons
+npx cap sync android
+cd android && ./gradlew assembleDebug
+```
 
 ## Project structure
 
 | Path | What it is |
 | --- | --- |
-| `www/index.html` | The app interface and logic |
-| `native/` | Android plugins: camera, satellites, gallery and share |
-| `assets/` | App icon images |
-| `.github/workflows/build-apk.yml` | Automatic APK build |
-| `reports/` | Anonymous test reports uploaded from the app (not part of the APK) |
-| `worker/` | Small Cloudflare Worker that receives the reports (not part of the APK) |
+| `www/index.html` | Main app UI, live overlay banner, compass SVG, web recorder & Settings |
+| `www/qrcode.js` | Offline QR code generator for live preview, photos & web videos |
+| `native/NativeCamPlugin.java` | CameraX photo/video capture, `OverlayEffect`, zoom, flash/torch, focus & EV |
+| `native/StampOverlayRenderer.java` | Native Canvas renderer for live MP4 video stamp, map FOV cone, QR (ZXing) & compass |
+| `native/GnssPlugin.java` | GPS/network location, satellite status & gimbal-lock-free compass sensor |
+| `native/GalleryPlugin.java` | MediaStore photo/video save, share, delete & device diagnostics |
+| `assets/` | Custom app icon and adaptive icon layers |
+| `.github/workflows/build-apk.yml` | Automatic Android APK build workflow |
+| `reports/` | Documentation for optional anonymous test reports |
+| `worker/` | Optional Cloudflare Worker source for receiving test reports |
 
 ## Contributing
 
-Bug reports, ideas and pull requests are welcome. If you report a problem, please include your phone model, Android version and the text shown at the bottom of the app's Settings screen.
+Bug reports, feature ideas and pull requests are welcome on [udaykumarmamidi/geocam](https://github.com/udaykumarmamidi/geocam/issues). When reporting a bug, please include your phone model, Android version, and the diagnostic text shown at the bottom of **Settings → Debug**.
 
 ## Credits
 
-Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Built with [Capacitor](https://capacitorjs.com/) and [AndroidX CameraX](https://developer.android.com/media/camera/camerax).
+- Satellite imagery © Esri World Imagery; map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors
+- Built with [Capacitor](https://capacitorjs.com/), [AndroidX CameraX](https://developer.android.com/media/camera/camerax), [ZXing](https://github.com/zxing/zxing), and [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)
 
 ## License
 
-[MIT](LICENSE) © 2026 Muhammad Uzair Tanveer
+Released under the [MIT License](LICENSE).
