@@ -1568,10 +1568,25 @@ async function checkAppUpdate(manual=false){
  const status=$("updstatus");
  if(manual&&status)status.textContent="Checking GitHub Releases...";
  try{
-  const res=await fetch(GITHUB_RELEASES_API,{headers:{"Accept":"application/vnd.github.v3+json"}});
+  const apiUrl=GITHUB_RELEASES_API+"?t="+Date.now();
+  const res=await fetch(apiUrl,{cache:"no-store",headers:{"Accept":"application/vnd.github.v3+json"}});
   if(!res.ok)throw new Error("HTTP "+res.status);
-  const release=await res.json();
-  const latestTag=release.tag_name||release.name||"";
+  let release=await res.json();
+  let latestTag=release.tag_name||release.name||"";
+  let assets=release.assets||[];
+  let apkAsset=assets.find(a=>a.name&&a.name.endsWith(".apk"));
+  if(!apkAsset){
+   try{
+    const listRes=await fetch("https://api.github.com/repos/udaykumarmamidi/geocam/releases?t="+Date.now(),{cache:"no-store",headers:{"Accept":"application/vnd.github.v3+json"}});
+    if(listRes.ok){
+     const relList=await listRes.json();
+     for(const r of relList){
+      const found=(r.assets||[]).find(a=>a.name&&a.name.endsWith(".apk"));
+      if(found){release=r;latestTag=r.tag_name||r.name||"";apkAsset=found;break;}
+     }
+    }
+   }catch(_){}
+  }
   let curVer="1.0.0";
   if(isApp()&&Gal){
    try{const inf=await Gal.info();if(inf&&inf.versionName)curVer=inf.versionName;}catch(e){}
@@ -1581,8 +1596,6 @@ async function checkAppUpdate(manual=false){
    if(manual&&status)status.textContent="No release tag found.";
    return;
   }
-  const assets=release.assets||[];
-  const apkAsset=assets.find(a=>a.name&&a.name.endsWith(".apk"))||assets[0];
   if(isNewer(latestTag,curVer)){
    pendingReleaseTag=latestTag;
    pendingApkUrl=apkAsset?apkAsset.browser_download_url:release.html_url;
