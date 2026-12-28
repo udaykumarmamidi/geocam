@@ -267,6 +267,13 @@ input.t{font-size:calc(14px*var(--f,1));padding:calc(10px*var(--s,1)) 12px}
 <div class="row2"><span>Upload report after tests</span><button id="tauto" class="gl seg">Off</button></div>
 </div>
 <div class="scard">
+<h4>App updates</h4>
+<div class="row2"><span>Current version</span><span id="curver" style="color:#9ca3af;font-size:12px">v1.0.0</span></div>
+<div class="row2"><span>Auto-check on launch</span><button id="tautoupd" class="gl seg">On</button></div>
+<button id="chkupd" class="gl pill" style="margin-top:6px;width:100%">Check for updates</button>
+<p class="hint" id="updstatus" style="margin:6px 0 0"></p>
+</div>
+<div class="scard">
 <h4>Debug</h4>
 <div class="row2"><span id="errc">Errors stored: 0</span><span style="display:flex;gap:8px"><button id="errcp" class="gl seg">Copy errors</button><button id="errcl" class="gl seg">Clear</button></span></div>
 <button id="runt" class="gl pill">Run all tests</button>
@@ -278,6 +285,24 @@ input.t{font-size:calc(14px*var(--f,1));padding:calc(10px*var(--s,1)) 12px}
 <div class="sheet gl" id="galp"><h3>Gallery (<span id="n">0</span>)</h3><div class="g" id="g"></div><button id="galx" class="gl pill">Done</button></div>
 <div class="sheet gl" id="gnp"><h3>Satellites and accuracy</h3><div id="gnb"></div>
 <button id="gnr" class="gl pill">Restart GPS</button><button id="gnx" class="gl pill">Done</button></div>
+<div class="sheet gl" id="updp" hidden style="z-index:90">
+<h3>App Update Available 🚀</h3>
+<div class="scard" style="padding:14px">
+<div class="row2" style="margin-bottom:8px"><span style="font-size:15px;font-weight:700;color:#38bdf8" id="updtag">v1.0.0</span><span style="font-size:11px;color:#9ca3af" id="upddate"></span></div>
+<p class="hint" style="margin:0 0 10px">A new update for GeoCam is available on GitHub Releases.</p>
+<div style="background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:10px;max-height:140px;overflow-y:auto;font-size:12px;white-space:pre-wrap;color:#e5e7eb" id="updbody"></div>
+</div>
+<div id="updprogbox" hidden style="margin:10px 0">
+<div style="height:6px;background:rgba(255,255,255,0.15);border-radius:3px;overflow:hidden">
+<div id="updbar" style="width:0%;height:100%;background:#38bdf8;transition:width 0.2s"></div>
+</div>
+<p class="hint" id="updprogtxt" style="text-align:center;margin:6px 0 0">Downloading update...</p>
+</div>
+<div class="row2" style="gap:10px;margin-top:12px">
+<button id="updnow" class="gl pill" style="flex:1;background:#0284c7;color:#fff">Install update</button>
+<button id="updcls" class="gl pill" style="flex:1">Later</button>
+</div>
+</div>
 <div class="m" id="m"><img id="mi" alt=""><video id="mv" controls playsinline hidden></video><div id="vfb" class="vfb" hidden><img id="vfbi" alt=""><button id="vplay" class="gl pill" style="width:auto">Open video in player</button></div><div id="mt" class="hint" style="margin:8px 0 0"></div>
 <div class="mr"><button id="sv" class="gl pill">Save</button><button id="sh" class="gl pill">Share</button><button id="mp" class="gl pill">Map</button><button id="dl" class="gl pill">Delete</button><button id="cl" class="gl pill">Close</button></div></div>
 <script src="qrcode.js"></script>
@@ -1008,10 +1033,10 @@ async function nativeShot(){
   im.src=Capacitor.convertFileSrc("file://"+r.path);
  }catch(e){msg("Capture failed: "+(e&&e.message||e),9000)}
 }
-let rotShown=0,flashMode="off",expMin=0,expMax=0,expStep=0,tim=0,counting=false,exT=0,grid=false,hq=false,recAudio=true,autoUp=false,moreOpen=false;
-try{const S=JSON.parse(localStorage.getItem("geocam_set")||"{}");grid=!!S.grid;tim=S.tim||0;hq=!!S.hq;recAudio=S.recAudio!==false;autoUp=!!S.autoUp;if(S.mapLayer)mapLayer=S.mapLayer;if(S.stampDateFmt)stampDateFmt=S.stampDateFmt;if(S.dirStyle)dirStyle=S.dirStyle;if(S.cmpTheme)cmpTheme=S.cmpTheme;if(typeof S.showMag==="boolean")showMag=S.showMag;if(typeof S.showFov==="boolean")showFov=S.showFov;if(S.sf)sf={...DEF_FIELDS,...S.sf};if(typeof S.orgName==="string")orgName=S.orgName;if(typeof S.customText==="string")customText=S.customText;if(typeof S.orgLogo==="string")orgLogo=S.orgLogo;moreOpen=!!S.moreOpen}catch(e){}
+let rotShown=0,flashMode="off",expMin=0,expMax=0,expStep=0,tim=0,counting=false,exT=0,grid=false,hq=false,recAudio=true,autoUp=false,autoCheckUpd=true,moreOpen=false;
+try{const S=JSON.parse(localStorage.getItem("geocam_set")||"{}");grid=!!S.grid;tim=S.tim||0;hq=!!S.hq;recAudio=S.recAudio!==false;autoUp=!!S.autoUp;autoCheckUpd=S.autoCheckUpd!==false;if(S.mapLayer)mapLayer=S.mapLayer;if(S.stampDateFmt)stampDateFmt=S.stampDateFmt;if(S.dirStyle)dirStyle=S.dirStyle;if(S.cmpTheme)cmpTheme=S.cmpTheme;if(typeof S.showMag==="boolean")showMag=S.showMag;if(typeof S.showFov==="boolean")showFov=S.showFov;if(S.sf)sf={...DEF_FIELDS,...S.sf};if(typeof S.orgName==="string")orgName=S.orgName;if(typeof S.customText==="string")customText=S.customText;if(typeof S.orgLogo==="string")orgLogo=S.orgLogo;moreOpen=!!S.moreOpen}catch(e){}
 if(orgLogo)loadLogoImg(orgLogo);
-function saveSet(){try{localStorage.setItem("geocam_set",JSON.stringify({grid,tim,hq,recAudio,autoUp,mapLayer,stampDateFmt,dirStyle,cmpTheme,showMag,showFov,sf,orgName,customText,orgLogo,moreOpen}))}catch(e){}}
+function saveSet(){try{localStorage.setItem("geocam_set",JSON.stringify({grid,tim,hq,recAudio,autoUp,autoCheckUpd,mapLayer,stampDateFmt,dirStyle,cmpTheme,showMag,showFov,sf,orgName,customText,orgLogo,moreOpen}))}catch(e){}}
 function updCompassSetUI(){
  document.querySelectorAll("#dirseg button").forEach(b=>b.classList.toggle("on",b.dataset.dir===dirStyle));
  $("tcmpth").textContent=cmpTheme==="dark"?"Dark glass":"Light";
@@ -1081,13 +1106,14 @@ $("logoin").onchange=e=>{
 };
 $("logorm").onclick=()=>{orgLogo="";orgLogoImg=null;saveSet();updLogoUI();updOv();syncNativeStamp(true)};
 updLogoUI();updDateSeg();renderFieldToggles();
-function updSet(){$("tmap").textContent=mapLayer==="satellite"?"Satellite":"Street";$("grid").hidden=!grid;$("tgrid").textContent=grid?"On":"Off";$("ttim").textContent=tim?tim+" s":"Off";$("tq").textContent=hq?"High":"Standard";$("taud").textContent=recAudio?"On":"Off";$("tauto").textContent=autoUp?"On":"Off"}
+function updSet(){$("tmap").textContent=mapLayer==="satellite"?"Satellite":"Street";$("grid").hidden=!grid;$("tgrid").textContent=grid?"On":"Off";$("ttim").textContent=tim?tim+" s":"Off";$("tq").textContent=hq?"High":"Standard";$("taud").textContent=recAudio?"On":"Off";$("tauto").textContent=autoUp?"On":"Off";if($("tautoupd"))$("tautoupd").textContent=autoCheckUpd?"On":"Off"}
 $("tmap").onclick=()=>{mapLayer=mapLayer==="satellite"?"street":"satellite";saveSet();updSet();if(pos){last={lat:pos.lat,lon:pos.lon};lookup(pos)}};
 $("tgrid").onclick=()=>{grid=!grid;saveSet();updSet()};
 $("ttim").onclick=()=>{tim=tim===0?3:tim===3?10:0;saveSet();updSet()};
 $("tq").onclick=async()=>{hq=!hq;saveSet();updSet();if(useNative&&camMode==="video"&&!recording){try{await nativeStart()}catch(e){}}};
 $("taud").onclick=()=>{recAudio=!recAudio;saveSet();updSet()};
 $("tauto").onclick=()=>{autoUp=!autoUp;saveSet();updSet()};
+if($("tautoupd"))$("tautoupd").onclick=()=>{autoCheckUpd=!autoCheckUpd;saveSet();updSet()};
 updSet();
 function curRot(){return((Math.round(rotShown)%360)+360)%360}
 (()=>{let cur=0;
@@ -1478,4 +1504,103 @@ function closeSheets(){document.querySelectorAll(".sheet.on").forEach(e=>e.class
 $("scrim").onclick=closeSheets;
 $("cfg").onclick=()=>{diag();updErr();updDateSeg();sheet("cfgp",true)};$("cfgx").onclick=()=>sheet("cfgp",false);
 $("galb").onclick=()=>sheet("galp",true);$("galx").onclick=()=>sheet("galp",false);
+
+let pendingApkUrl="",pendingReleaseTag="";
+const GITHUB_RELEASES_API="https://api.github.com/repos/uzairtanveer12/geocam/releases/latest";
+
+function parseVer(v){
+ if(!v)return[0,0,0];
+ const m=String(v).match(/\d+(\.\d+)*/);
+ if(!m)return[0,0,0];
+ return m[0].split('.').map(n=>parseInt(n,10)||0);
+}
+
+function isNewer(latest,current){
+ const v1=parseVer(latest),v2=parseVer(current);
+ const len=Math.max(v1.length,v2.length);
+ for(let i=0;i<len;i++){
+  const n1=v1[i]||0,n2=v2[i]||0;
+  if(n1>n2)return true;
+  if(n1<n2)return false;
+ }
+ return false;
+}
+
+async function checkAppUpdate(manual=false){
+ const status=$("updstatus");
+ if(manual&&status)status.textContent="Checking GitHub Releases...";
+ try{
+  const res=await fetch(GITHUB_RELEASES_API,{headers:{"Accept":"application/vnd.github.v3+json"}});
+  if(!res.ok)throw new Error("HTTP "+res.status);
+  const release=await res.json();
+  const latestTag=release.tag_name||release.name||"";
+  let curVer="1.0.0";
+  if(isApp()&&Gal){
+   try{const inf=await Gal.info();if(inf&&inf.versionName)curVer=inf.versionName;}catch(e){}
+  }
+  if($("curver"))$("curver").textContent=curVer.startsWith("v")?curVer:"v"+curVer;
+  if(!latestTag){
+   if(manual&&status)status.textContent="No release tag found.";
+   return;
+  }
+  const assets=release.assets||[];
+  const apkAsset=assets.find(a=>a.name&&a.name.endsWith(".apk"))||assets[0];
+  if(isNewer(latestTag,curVer)){
+   pendingReleaseTag=latestTag;
+   pendingApkUrl=apkAsset?apkAsset.browser_download_url:release.html_url;
+   if(status)status.textContent="New version "+latestTag+" available!";
+   $("updtag").textContent=latestTag;
+   $("upddate").textContent=release.published_at?new Date(release.published_at).toLocaleDateString():"";
+   $("updbody").textContent=release.body||"Bug fixes and performance improvements.";
+   $("updprogbox").hidden=true;
+   $("updnow").disabled=false;
+   $("updnow").textContent="Install update";
+   $("updnow").onclick=startSelfUpdate;
+   sheet("updp",true);
+  }else{
+   if(status)status.textContent="GeoCam is up to date ("+(curVer.startsWith("v")?curVer:"v"+curVer)+").";
+   if(manual)msg("GeoCam is up to date!",3000);
+  }
+ }catch(err){
+  console.warn("Update check failed:",err);
+  if(manual&&status)status.textContent="Check failed: "+(err.message||err);
+ }
+}
+
+async function startSelfUpdate(){
+ if(!pendingApkUrl)return;
+ const btn=$("updnow"),pBox=$("updprogbox"),pBar=$("updbar"),pTxt=$("updprogtxt");
+ btn.disabled=true;pBox.hidden=false;pBar.style.width="20%";pTxt.textContent="Downloading update package...";
+ if(isApp()&&Gal&&Gal.installApk){
+  try{
+   pBar.style.width="60%";pTxt.textContent="Downloading and starting installer...";
+   await Gal.installApk({url:pendingApkUrl});
+   pBar.style.width="100%";pTxt.textContent="Opening installer...";
+   msg("APK installer launched!",4000);
+  }catch(err){
+   pBar.style.width="0%";
+   const errStr=String(err&&err.message?err.message:err);
+   if(errStr.includes("PERMISSION_NEEDED")||errStr.includes("Permission required")){
+    pTxt.textContent="Permission needed: Enable 'Install unknown apps' for GeoCam in Settings.";
+    btn.disabled=false;btn.textContent="Grant permission in Settings";
+    btn.onclick=async()=>{
+     if(Gal.openInstallPermissionSettings)await Gal.openInstallPermissionSettings().catch(()=>{});
+     btn.textContent="Install update";btn.onclick=startSelfUpdate;
+    };
+   }else{
+    pTxt.textContent="Download failed. Opening in browser...";
+    btn.disabled=false;btn.textContent="Download via Browser";
+    btn.onclick=()=>{window.open(pendingApkUrl,"_blank");};
+   }
+  }
+ }else{
+  pBar.style.width="100%";pTxt.textContent="Opening release download link...";
+  window.open(pendingApkUrl,"_blank");
+  setTimeout(()=>{sheet("updp",false);},1500);
+ }
+}
+
+if($("chkupd"))$("chkupd").onclick=()=>checkAppUpdate(true);
+if($("updcls"))$("updcls").onclick=()=>sheet("updp",false);
+if(autoCheckUpd)setTimeout(()=>checkAppUpdate(false),3000);
 </script></body></html>

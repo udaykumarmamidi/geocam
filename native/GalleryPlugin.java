@@ -17,6 +17,8 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.provider.Settings;
+import androidx.core.content.FileProvider;
 import android.util.Base64;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -424,6 +426,131 @@ public class GalleryPlugin extends Plugin {
         } catch (Exception e) {
             cr.delete(uri, null, null);
             throw e;
+        }
+    }
+
+    @PluginMethod
+    public void checkInstallPermission(final PluginCall call) {
+        JSObject res = new JSObject();
+        boolean granted = true;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            granted = getContext().getPackageManager().canRequestPackageInstalls();
+        }
+        res.put("granted", granted);
+        call.resolve(res);
+    }
+
+    @PluginMethod
+    public void openInstallPermissionSettings(final PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    Intent intent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
+                    intent.setData(Uri.parse("package:" + getContext().getPackageName()));
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    getActivity().startActivity(intent);
+                }
+                call.resolve();
+            } catch (Throwable e) {
+                call.reject("Failed to open settings: " + e.getMessage());
+            }
+        });
+    }
+
+    @PluginMethod
+    public void installApk(final PluginCall call) {
+        final String path = call.getString("path");
+        final String url = call.getString("url");
+        if ((path == null || path.isEmpty()) && (url == null || url.isEmpty())) {
+            call.reject("No path or url provided");
+            return;
+        }
+
+        getActivity().runOnUiThread(() -> {
+            try {
+                Context context = getContext();
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    if (!context.getPackageManager().canRequestPackageInstalls()) {
+                        Intent settingsIntent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
+                        settingsIntent.setData(Uri.parse("package:" + context.getPackageName()));
+                        settingsIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        getActivity().startActivity(settingsIntent);
+                        call.reject("PERMISSION_NEEDED");
+                        return;
+                    }
+                }
+
+                if (path != null && !path.isEmpty()) {
+                    String cleanPath = path.startsWith("file://") ? path.substring(7) : path;
+                    File apkFile = new File(cleanPath);
+                    if (apkFile.exists()) {
+                        promptInstall(context, apkFile, call);
+                    } else {
+                        call.reject("APK file does not exist");
+                    }
+                } else if (url != null && !url.isEmpty()) {
+                    final String downloadUrl = url;
+                    new Thread(() -> {
+                        try {
+                            File cacheDir = context.getExternalFilesDir(null);
+                            if (cacheDir == null) cacheDir = context.getCacheDir();
+                            File target = new File(cacheDir, "GeoCam-update.apk");
+                            if (target.exists()) target.delete();
+
+                            java.net.URL u = new java.net.URL(downloadUrl);
+                            java.net.HttpURLConnection conn = (java.net.HttpURLConnection) u.openConnection();
+                            conn.setRequestProperty("User-Agent", "GeoCam-AndroidApp");
+                            conn.setConnectTimeout(15000);
+                            conn.setReadTimeout(30000);
+                            conn.setInstanceFollowRedirects(true);
+                            conn.connect();
+
+                            if (conn.getResponseCode() >= 400) {
+                                call.reject("Download failed with HTTP " + conn.getResponseCode());
+                                return;
+                            }
+
+                            try (InputStream is = conn.getInputStream();
+                                 OutputStream os = new java.io.FileOutputStream(target)) {
+                                byte[] buf = new byte[65536];
+                                int len;
+                                while ((len = is.read(buf)) != -1) {
+                                    os.write(buf, 0, len);
+                                }
+                            }
+
+                            promptInstall(context, target, call);
+                        } catch (Throwable t) {
+                            call.reject("APK download failed: " + t.getMessage());
+                        }
+                    }).start();
+                }
+            } catch (Throwable e) {
+                call.reject("Install failed: " + e.getMessage());
+            }
+        });
+    }
+
+    private void promptInstall(Context context, File apkFile, PluginCall call) {
+        try {
+            Uri contentUri = FileProvider.getUriForFile(
+                context,
+                context.getPackageName() + ".fileprovider",
+                apkFile
+            );
+
+            Intent installIntent = new Intent(Intent.ACTION_VIEW);
+            installIntent.setDataAndType(contentUri, "application/vnd.android.package-archive");
+            installIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            installIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(installIntent);
+
+            JSObject res = new JSObject();
+            res.put("success", true);
+            call.resolve(res);
+        } catch (Throwable t) {
+            call.reject("Failed to launch APK installer: " + t.getMessage());
         }
     }
 }
